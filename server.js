@@ -3,32 +3,55 @@ const cors = require('cors');
 const path = require('path');
 
 const app = express();
-const PORT = process.env.PORT||3000;
-
-// यहाँ अपनी Groq API Key डालें (डबल कोट्स के अंदर)
+const PORT = process.env.PORT || 3000;
 const GROQ_API_KEY = process.env.GROQ_API_KEY;
 
 app.use(cors());
-app.use(express.json());
+// फोटो अपलोड करने के लिए लिमिट 10MB तक बढ़ाई गई है
+app.use(express.json({ limit: '10mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
 app.post('/api/chat', async (req, res) => {
     try {
-        const userMessage = req.body.message;
-        if (!userMessage) {
-            return res.status(400).json({ error: "Kripya kuch likhein." });
+        const { message, image, history } = req.body;
+        if (!message && !image) {
+            return res.status(400).json({ error: "Kripya kuch likhein ya photo chunein." });
         }
 
-const url = "https://api.groq.com" + "/openai/v1/chat/completions";
-const response = await fetch(url, {
+        const url = "https://api.groq.com" + "/openai/v1/chat/completions";
+        
+        // अगर फोटो है तो Vision मॉडल, वरना सामान्य तेज़ मॉडल
+        let selectedModel = "openai/gpt-oss-20b";
+        let apiMessages = [];
+
+        if (image) {
+            selectedModel = "meta-llama/llama-4-scout-17b-16e-instruct";
+            apiMessages = [
+                {
+                    role: "user",
+                    content: [
+                        { type: "text", text: message || "Is photo ke bare mein vistaar se batao." },
+                        { type: "image_url", image_url: { url: image } }
+                    ]
+                }
+            ];
+        } else {
+            // पुरानी बातचीत याद रखने के लिए history जोड़ें
+            if (Array.isArray(history)) {
+                apiMessages = history.slice(-6);
+            }
+            apiMessages.push({ role: "user", content: message });
+        }
+
+        const response = await fetch(url, {
             method: "POST",
             headers: {
                 "Content-Type": "application/json",
                 "Authorization": "Bearer " + GROQ_API_KEY
             },
             body: JSON.stringify({
-                model: "openai/gpt-oss-20b",
-                messages: [{ role: "user", content: userMessage }]
+                model: selectedModel,
+                messages: apiMessages
             })
         });
 
@@ -38,8 +61,9 @@ const response = await fetch(url, {
             const aiReply = data.choices[0].message.content;
             res.json({ reply: aiReply });
         } else {
-            console.log("Groq Error:", data);
-            res.status(500).json({ error: "AI se jawab nahi mila. Apni API Key check karein." });
+            console.log("Groq API Error:", JSON.stringify(data));
+            const errMsg = data.error ? data.error.message : "AI se jawab nahi mila.";
+            res.status(500).json({ error: "Error: " + errMsg });
         }
     } catch (error) {
         console.error("Server Error:", error);
@@ -48,5 +72,5 @@ const response = await fetch(url, {
 });
 
 app.listen(PORT, () => {
-    console.log("Server is running on: http://localhost:" + PORT);
+    console.log("Server is running on port: " + PORT);
 });
