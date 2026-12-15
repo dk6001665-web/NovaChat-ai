@@ -1,0 +1,15 @@
+{
+  "name": "NovaChat AI",
+  "short_name": "NovaChat",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#212121",
+  "theme_color": "#171717",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,<svg xmlns='http://w3.org' viewBox='0 0 512 512'><rect width='512' height='512' rx='100' fill='%2310a37f'/><text x='50%' y='58%' font-size='260' text-anchor='middle' fill='white' font-family='Arial'>AI</text></svg>",
+      "sizes": "512x512",
+      "type": "image/svg+xml"
+    }
+  ]
+}
