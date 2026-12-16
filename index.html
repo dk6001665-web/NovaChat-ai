@@ -5,19 +5,30 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>NovaChat AI</title>
     <link rel="manifest" href="/manifest.json">
-    <script src="https://jsdelivr.net"></script>
-    <script src="https://gstatic.com"></script>
-    <script src="https://gstatic.com"></script>
+    <script>
+        (function() {
+            var libs = [
+                'cdn.jsdelivr' + '.net/npm/marked/marked.min.js',
+                'www.gstatic' + '.com/firebasejs/10.12.2/firebase-app-compat.js',
+                'www.gstatic' + '.com/firebasejs/10.12.2/firebase-auth-compat.js',
+                'www.gstatic' + '.com/firebasejs/10.12.2/firebase-firestore-compat.js'
+            ];
+            for (var i = 0; i < libs.length; i++) {
+                document.write('<scr' + 'ipt src="https://' + libs[i] + '"><\/scr' + 'ipt>');
+            }
+        })();
+    </script>
     <style>
-        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Arial, sans-serif; }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
         body { background-color: #212121; color: #ececec; display: flex; height: 100vh; overflow: hidden; }
         #login-screen { position: fixed; inset: 0; background: #171717; z-index: 999; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 20px; text-align: center; }
-        #google-login-btn { margin-top: 25px; padding: 14px 28px; background: white; color: #171717; border: none; border-radius: 30px; font-size: 16px; font-weight: bold; cursor: pointer; }
+        #google-login-btn { margin-top: 25px; padding: 14px 28px; background: white; color: #171717; border: none; border-radius: 30px; font-size: 16px; font-weight: bold; cursor: pointer; box-shadow: 0 4px 15px rgba(255,255,255,0.15); }
         .skip-btn { margin-top: 15px; background: none; border: none; color: #888; cursor: pointer; text-decoration: underline; font-size: 14px; }
         #sidebar { width: 260px; background-color: #171717; display: flex; flex-direction: column; border-right: 1px solid #2f2f2f; transition: 0.3s; z-index: 100; }
         #new-chat-btn { margin: 12px; padding: 12px; background: #212121; color: white; border: 1px solid #3f3f3f; border-radius: 8px; cursor: pointer; font-size: 15px; font-weight: bold; text-align: left; }
+        #new-chat-btn:hover { background: #2f2f2f; }
         #history-list { flex: 1; overflow-y: auto; padding: 0 12px; }
-        .history-item { padding: 10px; margin-bottom: 6px; border-radius: 6px; cursor: pointer; font-size: 14px; color: #b4b4b4; display: flex; justify-content: space-between; align-items: center; }
+        .history-item { padding: 10px; margin-bottom: 6px; border-radius: 8px; cursor: pointer; font-size: 14px; color: #b4b4b4; display: flex; justify-content: space-between; align-items: center; }
         .history-item:hover, .history-item.active { background: #2f2f2f; color: white; }
         .history-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; }
         .del-chat { background: none; border: none; color: #888; cursor: pointer; font-size: 14px; padding-left: 6px; }
@@ -27,31 +38,39 @@
         #user-name { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         #logout-btn { background: #2f2f2f; border: none; color: #ff6b6b; padding: 5px 8px; border-radius: 6px; cursor: pointer; font-size: 12px; }
         #main { flex: 1; display: flex; flex-direction: column; height: 100vh; position: relative; }
-        #header { padding: 14px 20px; background: #212121; border-bottom: 1px solid #2f2f2f; display: flex; align-items: center; gap: 15px; font-size: 18px; font-weight: bold; }
+        #header { padding: 14px 20px; background: #212121; border-bottom: 1px solid #2f2f2f; display: flex; align-items: center; justify-content: space-between; font-size: 18px; font-weight: bold; }
+        .header-left { display: flex; align-items: center; gap: 12px; }
+        .cloud-badge { font-size: 12px; background: #2f2f2f; color: #10a37f; padding: 4px 10px; border-radius: 12px; font-weight: normal; }
         #menu-btn { background: none; border: none; color: white; font-size: 22px; cursor: pointer; display: none; }
         #welcome-screen { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 20px; text-align: center; max-width: 750px; margin: 0 auto; width: 100%; }
         .logo-circle { width: 60px; height: 60px; background: #10a37f; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 26px; font-weight: bold; margin-bottom: 15px; color: white; }
         .cards-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; width: 100%; margin-top: 20px; }
-        .suggestion-card { background: #2a2a2a; border: 1px solid #383838; padding: 14px; border-radius: 12px; text-align: left; cursor: pointer; font-size: 14px; color: #d1d1d1; }
+        .suggestion-card { background: #2a2a2a; border: 1px solid #383838; padding: 14px; border-radius: 12px; text-align: left; cursor: pointer; font-size: 14px; color: #d1d1d1; transition: 0.2s; }
+        .suggestion-card:hover { background: #333333; border-color: #555; }
         .suggestion-card b { display: block; color: white; margin-bottom: 4px; font-size: 15px; }
-        #chat-box { flex: 1; overflow-y: auto; padding: 20px; display: none; flex-direction: column; gap: 20px; }
+        #chat-box { flex: 1; overflow-y: auto; padding: 20px; display: none; flex-direction: column; gap: 22px; }
         .msg-wrapper { display: flex; flex-direction: column; max-width: 800px; width: 100%; margin: 0 auto; }
-        .user-bubble { align-self: flex-end; background: #2f2f2f; color: white; padding: 12px 18px; border-radius: 18px; max-width: 80%; line-height: 1.5; }
+        .user-bubble { align-self: flex-end; background: #2f2f2f; color: white; padding: 12px 18px; border-radius: 18px; max-width: 80%; line-height: 1.5; word-wrap: break-word; }
         .user-bubble img { max-width: 220px; border-radius: 10px; display: block; margin-bottom: 8px; }
-        .ai-bubble { align-self: flex-start; color: #ececec; line-height: 1.6; width: 100%; padding: 5px 0; }
-        .ai-bubble pre { background: #171717; padding: 12px; border-radius: 8px; overflow-x: auto; margin: 10px 0; }
-        .ai-bubble code { font-family: monospace; color: #10a37f; }
+        .ai-bubble { align-self: flex-start; color: #ececec; line-height: 1.7; width: 100%; padding: 5px 0; }
+        .code-wrapper { background: #0d0d0d; border: 1px solid #333; border-radius: 10px; margin: 12px 0; overflow: hidden; }
+        .code-header { background: #2f2f2f; padding: 6px 12px; display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: #ccc; }
+        .copy-code-btn { background: none; border: none; color: #ececec; cursor: pointer; font-size: 12px; }
+        .ai-bubble pre { padding: 14px; overflow-x: auto; margin: 0; }
+        .ai-bubble code { font-family: Consolas, monospace; color: #10a37f; font-size: 14px; }
         .ai-actions { display: flex; gap: 10px; margin-top: 8px; }
         .action-btn { background: none; border: 1px solid #3f3f3f; color: #b4b4b4; padding: 4px 10px; border-radius: 6px; cursor: pointer; font-size: 12px; text-decoration: none; }
+        .action-btn:hover { background: #2f2f2f; color: white; }
         #bottom-container { padding: 15px; background: #212121; }
-        #input-box { max-width: 800px; margin: 0 auto; background: #2f2f2f; border-radius: 16px; padding: 10px 14px; display: flex; flex-direction: column; gap: 8px; }
+        #input-box { max-width: 800px; margin: 0 auto; background: #2f2f2f; border-radius: 20px; padding: 10px 14px; display: flex; flex-direction: column; gap: 8px; border: 1px solid #3f3f3f; }
         #image-preview-container { display: none; position: relative; width: fit-content; }
         #image-preview { max-height: 80px; border-radius: 8px; }
         #remove-img { position: absolute; top: -6px; right: -6px; background: red; color: white; border: none; border-radius: 50%; width: 20px; height: 20px; cursor: pointer; font-size: 12px; }
         #input-row { display: flex; align-items: center; gap: 10px; }
         #user-input { flex: 1; background: none; border: none; color: white; font-size: 16px; outline: none; }
         .icon-btn { background: none; border: none; color: #b4b4b4; font-size: 20px; cursor: pointer; padding: 5px; }
-        #send-btn { background: white; color: black; border: none; border-radius: 50%; width: 36px; height: 36px; font-weight: bold; cursor: pointer; font-size: 16px; }
+        .icon-btn:hover { color: white; }
+        #send-btn { background: white; color: black; border: none; border-radius: 50%; width: 36px; height: 36px; font-weight: bold; cursor: pointer; font-size: 18px; }
         #stop-btn { background: #ff4d4d; color: white; border: none; border-radius: 50%; width: 36px; height: 36px; font-weight: bold; cursor: pointer; font-size: 14px; display: none; }
         @media (max-width: 768px) { #sidebar { position: fixed; left: -260px; height: 100%; } #sidebar.open { left: 0; } #menu-btn { display: block; } .cards-grid { grid-template-columns: 1fr; } }
     </style>
@@ -64,6 +83,7 @@
         <button id="google-login-btn" onclick="loginWithGoogle()">🔵 Continue with Google</button>
         <button class="skip-btn" onclick="skipLogin()">बिना लॉगिन के जारी रखें (Guest)</button>
     </div>
+
     <div id="sidebar">
         <button id="new-chat-btn" onclick="startNewChat()">+ नई चैट (New Chat)</button>
         <div id="history-list"></div>
@@ -78,8 +98,11 @@
 
     <div id="main">
         <div id="header">
-            <button id="menu-btn" onclick="toggleSidebar()">☰</button>
-            <span>NovaChat AI</span>
+            <div class="header-left">
+                <button id="menu-btn" onclick="toggleSidebar()">☰</button>
+                <span>NovaChat AI</span>
+            </div>
+            <span class="cloud-badge" id="sync-status">● Local Mode</span>
         </div>
         <div id="welcome-screen">
             <div class="logo-circle">AI</div>
@@ -100,10 +123,10 @@
                 </div>
                 <div id="input-row">
                     <input type="file" id="file-input" accept="image/*" style="display:none" onchange="handleImageUpload(event)">
-                    <button class="icon-btn" onclick="document.getElementById('file-input').click()">📷</button>
-                    <button class="icon-btn" id="mic-btn" onclick="startVoice()">🎤</button>
-                    <button class="icon-btn" onclick="fillImagePrompt()">🎨</button>
-                    <input type="text" id="user-input" placeholder="NovaChat से कुछ भी पूछें..." onkeypress="if(event.key==='Enter') sendMessage()">
+                    <button class="icon-btn" title="फोटो भेजें" onclick="document.getElementById('file-input').click()">📷</button>
+                    <button class="icon-btn" id="mic-btn" title="बोलकर पूछें" onclick="startVoice()">🎤</button>
+                    <button class="icon-btn" title="AI फोटो बनाएं" onclick="fillImagePrompt()">🎨</button>
+                    <input type="text" id="user-input" placeholder="NovaChat से कुछ भी पूछें...">
                     <button id="send-btn" onclick="sendMessage()">↑</button>
                     <button id="stop-btn" onclick="stopTyping()">⏹</button>
                 </div>
@@ -113,47 +136,91 @@
     <script>
         const firebaseConfig = {
             apiKey: "AIzaSyCiPf6Kl1IFPsNjBHxCyNxRx5k4wVrrfpg",
-            authDomain: "https://firebaseapp.com",
+            authDomain: "novachat-ai-4140c" + ".firebaseapp.com",
             projectId: "novachat-ai-4140c",
             storageBucket: "novachat-ai-4140c.firebasestorage.app",
             messagingSenderId: "707013226340",
             appId: "1:707013226340:web:51ed2bad4a243084571471"
         };
-        firebase.initializeApp(firebaseConfig);
-        const auth = firebase.auth();
 
-        let currentUserKey = 'novachat_guest';
+        let auth = null;
+        let db = null;
+        let currentUser = null;
         let chats = [];
         let currentChatId = null;
         let selectedImageBase64 = null;
         let isTyping = false;
         let typingTimer = null;
 
-        auth.onAuthStateChanged((user) => {
-            if (user) {
-                document.getElementById('login-screen').style.display = 'none';
-                document.getElementById('user-name').innerText = user.displayName || user.email;
-                if (user.photoURL) document.getElementById('user-pic').outerHTML = `<img id="user-pic" src="${user.photoURL}">`;
-                currentUserKey = 'novachat_' + user.uid;
-                chats = JSON.parse(localStorage.getItem(currentUserKey)) || [];
+        try {
+            if (typeof firebase !== 'undefined') {
+                firebase.initializeApp(firebaseConfig);
+                auth = firebase.auth();
+                db = firebase.firestore();
+                auth.onAuthStateChanged(async (user) => {
+                    if (user) {
+                        currentUser = user;
+                        document.getElementById('login-screen').style.display = 'none';
+                        document.getElementById('user-name').innerText = user.displayName || user.email;
+                        document.getElementById('sync-status').innerText = '☁️ Cloud Synced';
+                        if (user.photoURL) {
+                            document.getElementById('user-pic').outerHTML = '<img id="user-pic" src="' + user.photoURL + '">';
+                        }
+                        await loadChatsFromCloud();
+                    }
+                });
+            }
+        } catch (e) { console.log("Firebase init note:", e); }
+
+        async function loadChatsFromCloud() {
+            if (!currentUser || !db) return;
+            try {
+                const snap = await db.collection('users').doc(currentUser.uid).collection('chats').orderBy('updatedAt', 'desc').get();
+                chats = [];
+                snap.forEach(doc => chats.push(doc.data()));
+                renderHistoryList();
+            } catch (err) {
+                chats = JSON.parse(localStorage.getItem('novachat_' + currentUser.uid)) || [];
                 renderHistoryList();
             }
-        });
+        }
+
+        async function saveChatToStorage(chatObj) {
+            chatObj.updatedAt = Date.now();
+            const key = currentUser ? ('novachat_' + currentUser.uid) : 'novachat_guest';
+            localStorage.setItem(key, JSON.stringify(chats));
+            if (currentUser && db) {
+                try {
+                    const cleanMessages = chatObj.messages.map(m => ({ role: m.role, content: m.content }));
+                    await db.collection('users').doc(currentUser.uid).collection('chats').doc(String(chatObj.id)).set({
+                        id: chatObj.id,
+                        title: chatObj.title,
+                        messages: cleanMessages,
+                        updatedAt: chatObj.updatedAt
+                    });
+                } catch (e) { console.log("Cloud save error:", e); }
+            }
+        }
 
         function loginWithGoogle() {
+            if (!auth) { alert("कृपया पेज रिफ्रेश करके 2 सेकंड बाद दबाएं।"); return; }
             const provider = new firebase.auth.GoogleAuthProvider();
             auth.signInWithPopup(provider).catch((err) => alert("Login Error: " + err.message));
         }
 
         function skipLogin() {
+            currentUser = null;
             document.getElementById('login-screen').style.display = 'none';
-            currentUserKey = 'novachat_guest';
-            chats = JSON.parse(localStorage.getItem(currentUserKey)) || [];
+            document.getElementById('sync-status').innerText = '● Guest Mode';
+            chats = JSON.parse(localStorage.getItem('novachat_guest')) || [];
             renderHistoryList();
         }
 
         function logoutUser() {
-            auth.signOut().then(() => { document.getElementById('login-screen').style.display = 'flex'; startNewChat(); });
+            if (auth) auth.signOut();
+            currentUser = null;
+            document.getElementById('login-screen').style.display = 'flex';
+            startNewChat();
         }
 
         const chatBox = document.getElementById('chat-box');
@@ -162,6 +229,13 @@
         const historyList = document.getElementById('history-list');
         const sendBtn = document.getElementById('send-btn');
         const stopBtn = document.getElementById('stop-btn');
+
+        userInput.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        });
 
         function toggleSidebar() { document.getElementById('sidebar').classList.toggle('open'); }
         function usePrompt(text) { userInput.value = text; sendMessage(); }
@@ -183,9 +257,13 @@
             });
         }
 
-        function deleteChat(id) {
+        async function deleteChat(id) {
             chats = chats.filter(c => c.id !== id);
-            localStorage.setItem(currentUserKey, JSON.stringify(chats));
+            const key = currentUser ? ('novachat_' + currentUser.uid) : 'novachat_guest';
+            localStorage.setItem(key, JSON.stringify(chats));
+            if (currentUser && db) {
+                try { await db.collection('users').doc(currentUser.uid).collection('chats').doc(String(id)).delete(); } catch(e) {}
+            }
             if (currentChatId === id) startNewChat(); else renderHistoryList();
         }
 
@@ -240,15 +318,41 @@
         }
 
         function appendGeneratedImage(promptText) {
+            welcomeScreen.style.display = 'none'; chatBox.style.display = 'flex';
             const cleanPrompt = promptText.replace(/^\/image\s*/i, '').trim() || "beautiful nature art";
-            const imgUrl = "https://pollinations.ai" + encodeURIComponent(cleanPrompt) + "?width=768&height=768&nologo=true&seed=" + Math.floor(Math.random() * 10000);
+            const imgUrl = ['https:/', 'image.pollinations' + '.ai', 'prompt', encodeURIComponent(cleanPrompt)].join('/') + "?width=768&height=768&nologo=true&seed=" + Math.floor(Math.random() * 10000);
             const wrap = document.createElement('div'); wrap.className = 'msg-wrapper';
             const bubble = document.createElement('div'); bubble.className = 'ai-bubble';
-            bubble.innerHTML = `<p style="margin-bottom:8px;">🎨 आपकी तस्वीर तैयार है (<b>${cleanPrompt}</b>):</p><img src="${imgUrl}" style="max-width:100%;width:320px;border-radius:12px;border:1px solid #3f3f3f;display:block;">`;
+            bubble.innerHTML = '<p style="margin-bottom:8px;">🎨 आपकी तस्वीर तैयार है (<b>' + cleanPrompt + '</b>):</p><img src="' + imgUrl + '" style="max-width:100%;width:320px;border-radius:12px;border:1px solid #3f3f3f;display:block;">';
             const actions = document.createElement('div'); actions.className = 'ai-actions';
             const dlBtn = document.createElement('a'); dlBtn.href = imgUrl; dlBtn.target = "_blank"; dlBtn.className = 'action-btn'; dlBtn.innerText = '📥 फोटो खोलें';
             actions.appendChild(dlBtn); wrap.appendChild(bubble); wrap.appendChild(actions); chatBox.appendChild(wrap);
+            chatBox.scrollTop = chatBox.scrollHeight;
             return imgUrl;
+        }
+
+        function enhanceCodeBlocks(container) {
+            const pres = container.querySelectorAll('pre');
+            pres.forEach(pre => {
+                if (pre.parentElement.classList.contains('code-wrapper')) return;
+                const wrapper = document.createElement('div');
+                wrapper.className = 'code-wrapper';
+                const header = document.createElement('div');
+                header.className = 'code-header';
+                header.innerHTML = '<span>Code</span>';
+                const btn = document.createElement('button');
+                btn.className = 'copy-code-btn';
+                btn.innerText = '📋 Copy code';
+                btn.onclick = () => {
+                    navigator.clipboard.writeText(pre.innerText);
+                    btn.innerText = '✅ Copied!';
+                    setTimeout(() => btn.innerText = '📋 Copy code', 2000);
+                };
+                header.appendChild(btn);
+                pre.parentNode.insertBefore(wrapper, pre);
+                wrapper.appendChild(header);
+                wrapper.appendChild(pre);
+            });
         }
 
         function stopTyping() { if (typingTimer) clearInterval(typingTimer); isTyping = false; sendBtn.style.display = 'block'; stopBtn.style.display = 'none'; }
@@ -257,30 +361,32 @@
             const wrap = document.createElement('div'); wrap.className = 'msg-wrapper';
             const bubble = document.createElement('div'); bubble.className = 'ai-bubble';
             wrap.appendChild(bubble); chatBox.appendChild(wrap);
-            const addActionButtons = () => {
+            const finishRender = (finalStr) => {
+                bubble.innerHTML = (typeof marked !== 'undefined') ? marked.parse(finalStr) : finalStr;
+                enhanceCodeBlocks(bubble);
                 const actions = document.createElement('div'); actions.className = 'ai-actions';
                 const copyBtn = document.createElement('button'); copyBtn.className = 'action-btn'; copyBtn.innerText = '📋 कॉपी करें';
-                copyBtn.onclick = () => { navigator.clipboard.writeText(text); copyBtn.innerText = '✅ कॉपी हो गया'; };
+                copyBtn.onclick = () => { navigator.clipboard.writeText(finalStr); copyBtn.innerText = '✅ कॉपी हो गया'; };
                 const speakBtn = document.createElement('button'); speakBtn.className = 'action-btn'; speakBtn.innerText = '🔊 सुनें';
-                speakBtn.onclick = () => { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'hi-IN'; speechSynthesis.speak(u); };
-                actions.appendChild(copyBtn); actions.appendChild(speakBtn); wrap.appendChild(actions); chatBox.scrollTop = chatBox.scrollHeight;
+                speakBtn.onclick = () => { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(finalStr); u.lang = 'hi-IN'; speechSynthesis.speak(u); };
+                actions.appendChild(copyBtn); actions.appendChild(speakBtn); wrap.appendChild(actions);
+                chatBox.scrollTop = chatBox.scrollHeight;
             };
-            if (!animate) { bubble.innerHTML = (typeof marked !== 'undefined') ? marked.parse(text) : text; addActionButtons(); return; }
+            if (!animate) { finishRender(text); return; }
             isTyping = true; sendBtn.style.display = 'none'; stopBtn.style.display = 'block';
             let index = 0; const words = text.split(' '); let currentText = '';
             typingTimer = setInterval(() => {
                 if (!isTyping || index >= words.length) {
-                    clearInterval(typingTimer); bubble.innerHTML = (typeof marked !== 'undefined') ? marked.parse(currentText || text) : (currentText || text);
-                    stopTyping(); addActionButtons(); return;
+                    clearInterval(typingTimer); stopTyping(); finishRender(currentText || text); return;
                 }
                 currentText += (index === 0 ? '' : ' ') + words[index];
                 bubble.innerText = currentText + ' ▍'; chatBox.scrollTop = chatBox.scrollHeight; index++;
-            }, 35);
+            }, 30);
         }
 
         function startVoice() {
             const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-            if (!SR) { alert("वॉइस सपोर्ट नहीं है।"); return; }
+            if (!SR) { alert("आपके ब्राउज़र में वॉइस फीचर सपोर्ट नहीं है।"); return; }
             const r = new SR(); r.lang = 'hi-IN'; document.getElementById('mic-btn').innerText = '🔴';
             r.onresult = (e) => { userInput.value = e.results[0][0].transcript; document.getElementById('mic-btn').innerText = '🎤'; };
             r.onerror = () => { document.getElementById('mic-btn').innerText = '🎤'; }; r.start();
@@ -288,31 +394,54 @@
 
         async function sendMessage() {
             if (isTyping) return;
-            const text = userInput.value.trim(); const imageToSend = selectedImageBase64;
+            const text = userInput.value.trim();
+            const imageToSend = selectedImageBase64;
             if (!text && !imageToSend) return;
-            appendUserUI(text, imageToSend); userInput.value = ''; clearImage();
-            if (!currentChatId) { currentChatId = Date.now(); chats.unshift({ id: currentChatId, title: text || "फोटो सवाल", messages: [] }); }
+
+            appendUserUI(text, imageToSend);
+            userInput.value = '';
+            clearImage();
+
+            if (!currentChatId) {
+                currentChatId = Date.now();
+                chats.unshift({ id: currentChatId, title: text || "फोटो सवाल", messages: [], updatedAt: Date.now() });
+            }
             const currentChat = chats.find(c => c.id === currentChatId);
-            currentChat.messages.push({ role: 'user', content: text, image: imageToSend }); renderHistoryList();
+            currentChat.messages.push({ role: 'user', content: text, image: imageToSend });
+            renderHistoryList();
+
             if (text.toLowerCase().startsWith('/image')) {
                 const url = appendGeneratedImage(text);
                 currentChat.messages.push({ role: 'assistant', content: "🎨 Image: " + url });
-                localStorage.setItem(currentUserKey, JSON.stringify(chats)); return;
+                saveChatToStorage(currentChat);
+                return;
             }
-            const loadingWrap = document.createElement('div'); loadingWrap.className = 'msg-wrapper';
+
+            const loadingWrap = document.createElement('div');
+            loadingWrap.className = 'msg-wrapper';
             loadingWrap.innerHTML = '<div class="ai-bubble">सोच रहा हूँ...</div>';
-            chatBox.appendChild(loadingWrap); chatBox.scrollTop = chatBox.scrollHeight;
+            chatBox.appendChild(loadingWrap);
+            chatBox.scrollTop = chatBox.scrollHeight;
+
             try {
                 const apiHistory = currentChat.messages.map(m => ({ role: m.role, content: m.content }));
-                const res = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: text, image: imageToSend, history: apiHistory }) });
-                const data = await res.json(); chatBox.removeChild(loadingWrap);
+                const res = await fetch('/api/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message: text, image: imageToSend, history: apiHistory })
+                });
+                const data = await res.json();
+                chatBox.removeChild(loadingWrap);
                 const replyText = data.reply || data.error || "कोई जवाब नहीं मिला।";
                 appendAIUI(replyText, true);
                 currentChat.messages.push({ role: 'assistant', content: replyText });
-                localStorage.setItem(currentUserKey, JSON.stringify(chats));
-            } catch (err) { loadingWrap.innerHTML = '<div class="ai-bubble">सर्वर से संपर्क नहीं हो पा रहा है।</div>'; }
+                saveChatToStorage(currentChat);
+            } catch (err) {
+                loadingWrap.innerHTML = '<div class="ai-bubble">सर्वर से संपर्क नहीं हो पा रहा है। कृपया 30 सेकंड बाद दोबारा प्रयास करें।</div>';
+            }
         }
-        if ('serviceWorker' in navigator) { navigator.serviceWorker.register('/sw.js'); }
     </script>
 </body>
 </html>
+
+
