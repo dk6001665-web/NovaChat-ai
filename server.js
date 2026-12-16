@@ -22,44 +22,35 @@ app.post('/api/chat', async (req, res) => {
             return res.status(400).json({ error: "Kripya kuch likhein ya photo chunein." });
         }
 
-        const host = "api.groq" + ".com";
-        const url = "https://" + host + "/openai/v1/chat/completions";
+        const apiUrl = ['https:/', 'api.groq' + '.com', 'openai', 'v1', 'chat', 'completions'].join('/');
         let selectedModel = "openai/gpt-oss-20b";
         let apiMessages = [];
+        const isEditReq = image && /edit|background|badal|change|banao|piche|hata|बैकग्राउंड|चेंज|बदल|एडिट|बना|पीछे|हटा|लगा/i.test(message || "");
 
         if (image) {
             selectedModel = "qwen/qwen3.8-27b";
-            apiMessages = [
-                {
-                    role: "user",
-                    content: [
-                        { type: "text", text: message || "Is photo ke bare mein vistaar se batao." },
-                        { type: "image_url", image_url: { url: image } }
-                    ]
-                }
-            ];
+            const promptInstruction = isEditReq
+                ? "Look at the main subject in this image (person, clothes, pose) and combine it with the user's editing request: '" + message + "'. Write ONLY a detailed English image generation prompt (under 35 words) describing the subject with the new background/edit. No extra talk."
+                : (message || "Is photo ke bare mein vistaar se batao.");
+            apiMessages = [{ role: "user", content: [{ type: "text", text: promptInstruction }, { type: "image_url", image_url: { url: image } }] }];
         } else {
-            if (Array.isArray(history)) {
-                apiMessages = history.slice(-6);
-            }
+            if (Array.isArray(history)) apiMessages = history.slice(-6);
             apiMessages.push({ role: "user", content: message });
         }
 
-        const response = await fetch(url, {
+        const response = await fetch(apiUrl, {
             method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-                "Authorization": "Bearer " + GROQ_API_KEY
-            },
-            body: JSON.stringify({
-                model: selectedModel,
-                messages: apiMessages
-            })
+            headers: { "Content-Type": "application/json", "Authorization": "Bearer " + GROQ_API_KEY },
+            body: JSON.stringify({ model: selectedModel, messages: apiMessages })
         });
 
         const data = await response.json();
         if (data.choices && data.choices[0]) {
-            res.json({ reply: data.choices[0].message.content });
+            const replyText = data.choices[0].message.content;
+            if (isEditReq) {
+                return res.json({ editedPrompt: replyText.trim() });
+            }
+            res.json({ reply: replyText });
         } else {
             const errMsg = data.error ? data.error.message : "AI se jawab nahi mila.";
             res.status(500).json({ error: "Error: " + errMsg });
